@@ -2,18 +2,17 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { Category, Product, AdminUser, SiteContent } from './entities.js';
 import { InitialSchema20261218000000 } from './initial-schema.migration.js';
 import { InitialSchemaPostgres20261218000000 } from './postgres-initial-schema.migration.js';
 import { AdminController, PublicController, AuthController } from './store.controller.js';
 import { StoreService, AuthService, AdminJwtProvider, AdminSeeder } from './store.service.js';
+import { RateLimitGuard } from './rate-limit.guard.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../.env'] }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -56,6 +55,6 @@ import { StoreService, AuthService, AdminJwtProvider, AdminSeeder } from './stor
     TypeOrmModule.forFeature([Category, Product, AdminUser, SiteContent]),
   ],
   controllers: [AuthController, AdminController, PublicController],
-  providers: [StoreService, AuthService, AdminJwtProvider, AdminSeeder, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [StoreService, AuthService, AdminJwtProvider, AdminSeeder, { provide: APP_GUARD, useClass: RateLimitGuard }],
 })
 export class AppModule {}

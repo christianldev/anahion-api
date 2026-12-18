@@ -2,13 +2,13 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Uploa
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Public, CurrentUser, type AuthenticatedUser } from '@nestjs/authentication';
-import { Throttle } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { put } from '@vercel/blob';
 import { AuthService, StoreService } from './store.service.js';
 import { CategoryDto, ContentDto, LoginDto, ProductDto } from './store.dto.js';
+import { RateLimit } from './rate-limit.guard.js';
 
 type UploadedImage = { mimetype: string; buffer: Buffer; size: number };
 
@@ -16,7 +16,7 @@ type UploadedImage = { mimetype: string; buffer: Buffer; size: number };
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
-  @Public() @Throttle({ default: { limit: 5, ttl: 60_000 } }) @HttpCode(200) @Post('login')
+  @Public() @RateLimit(5, 60_000) @HttpCode(200) @Post('login')
   login(@Body() body: LoginDto) {
     return this.auth.login(body.email, body.password);
   }

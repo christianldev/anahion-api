@@ -17,6 +17,7 @@ async function bootstrap() {
   const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
   if (!process.env.VERCEL && !useBlob) await mkdir(resolve(process.cwd(), 'uploads'), { recursive: true });
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.set('trust proxy', 1);
   const config = app.get(ConfigService);
   const origins = (config.get<string>('CORS_ORIGINS') ?? 'http://localhost:3000,http://localhost:5173').split(',').map((origin) => origin.trim());
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
