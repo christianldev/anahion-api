@@ -5,7 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { AppModule } from './app.module.js';
+import { AppModule, ObserveInstrument } from './app.module.js';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { RequestHandler } from 'express';
 
@@ -16,7 +16,9 @@ async function bootstrap() {
   if (!process.env.VERCEL) await mkdir(resolve(process.cwd(), 'data'), { recursive: true });
   const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
   if (!process.env.VERCEL && !useBlob) await mkdir(resolve(process.cwd(), 'uploads'), { recursive: true });
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    instrument: ObserveInstrument,
+  });
   app.set('trust proxy', 1);
   const config = app.get(ConfigService);
   const origins = (config.get<string>('CORS_ORIGINS') ?? 'http://localhost:3000,http://localhost:5173').split(',').map((origin) => origin.trim());

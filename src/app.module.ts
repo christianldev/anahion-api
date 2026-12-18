@@ -9,9 +9,17 @@ import { InitialSchemaPostgres20261218000000 } from './postgres-initial-schema.m
 import { AdminController, PublicController, AuthController } from './store.controller.js';
 import { StoreService, AuthService, AdminJwtProvider, AdminSeeder } from './store.service.js';
 import { RateLimitGuard } from './rate-limit.guard.js';
+import { createObserveModule } from '@nestjs/observe';
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
+    ObserveModule.forRoot({
+      appKey: process.env.OBSERVE_APP_KEY,
+      appSecret: process.env.OBSERVE_APP_SECRET,
+      serviceId: 'anahion-api',
+    }),
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../.env'] }),
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
