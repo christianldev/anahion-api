@@ -56,7 +56,7 @@ export class StoreService {
     const row = id ? await this.products.findOneBy({ id }) : this.products.create();
     if (!row) throw new NotFoundException('Producto no encontrado.');
     Object.assign(row, pick(body, ['sku', 'slug', 'name', 'description', 'price', 'stock', 'images', 'customization', 'isActive', 'sortOrder', 'categoryId']));
-    try { return await this.products.save(row); } catch (error) { if (String(error).includes('UNIQUE')) throw new ConflictException('Ya existe un producto con ese slug.'); throw error; }
+    try { return await this.products.save(row); } catch (error) { if ((error as { code?: string }).code === '23505' || String(error).toLowerCase().includes('unique')) throw new ConflictException('Ya existe un producto con ese slug.'); throw error; }
   }
   async deleteProduct(id: string) { const row = await this.products.findOneBy({ id }); if (!row) throw new NotFoundException('Producto no encontrado.'); await this.products.remove(row); return { ok: true }; }
   async listContent() { return this.content.find({ order: { key: 'ASC' } }); }
@@ -86,7 +86,7 @@ export class AdminSeeder implements OnApplicationBootstrap {
     for (const [key, value] of Object.entries(texts)) if (!(await this.content.exists({ where: { key } }))) await this.content.save(this.content.create({ key, value }));
     if (await this.products.count()) return;
     const webPublic = path.resolve(process.cwd(), '../anahion-web/public');
-    await mkdir(path.resolve(process.cwd(), 'uploads'), { recursive: true });
+    if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) await mkdir(path.resolve(process.cwd(), 'uploads'), { recursive: true });
     for (const [slug, name] of defaults) {
       const category = await this.categories.findOneBy({ slug }); if (!category) continue;
       let files: string[] = []; try { files = await readdir(path.join(webPublic, slug)); } catch { continue; }

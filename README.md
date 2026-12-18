@@ -1,21 +1,20 @@
 # ANAHION API
 
-API REST en NestJS para el panel privado y el catálogo público.
+API NestJS para el panel privado y el catálogo público. En local usa SQLite si no existe una URL PostgreSQL; en Vercel exige `DATABASE_URL` o `POSTGRES_URL` y aplica migraciones PostgreSQL con `synchronize: false`.
 
-## Inicio local
+## Local
 
-1. Copia `.env.example` como `.env`.
-2. Configura `JWT_SECRET` con al menos 32 caracteres aleatorios, `ADMIN_EMAIL` y `ADMIN_PASSWORD` con mínimo 12 caracteres.
+1. Copia `.env.example` a `.env`.
+2. Define `JWT_SECRET` (32 caracteres aleatorios o más), `ADMIN_EMAIL` y `ADMIN_PASSWORD` (12 caracteres o más).
 3. Ejecuta `npm install` y `npm run start:dev`.
 
-Al iniciar se crean las migraciones SQLite, las cuatro categorías, el contenido de muestra y los productos a partir de las imágenes de `../anahion-web/public`. Las fotos que se suban desde el admin quedan en `uploads/` y la base se guarda en `data/`.
+El primer inicio crea las tablas, las categorías y el contenido inicial, e importa el catálogo de `../anahion-web/public`. Las fotos nuevas se guardan localmente en `uploads/` mientras no esté configurado `BLOB_READ_WRITE_TOKEN`.
 
-La documentación interactiva está en `http://localhost:4000/docs`. El panel usa `http://localhost:4000/api/v1` por defecto. Ajusta `CORS_ORIGINS` y `ANAHION_API_URL` al desplegar en otros dominios, y conserva `data/` y `uploads/` en almacenamiento persistente.
+## Vercel
 
-## Rutas principales
+- Añade PostgreSQL desde Marketplace (Neon) al proyecto API. Vercel provee `DATABASE_URL` o `POSTGRES_URL`.
+- Crea un store público Vercel Blob y conecta `BLOB_READ_WRITE_TOKEN`.
+- Configura `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` y despliega. Visita `/api/v1/public/health` para iniciar la función y aplicar la migración inicial.
+- Para transferir el SQLite local, vincula este directorio con el proyecto Vercel, trae las variables con `vercel env pull .env` y ejecuta `npm run migrate:sqlite-to-postgres`. Detén antes el proceso local para copiar una instantánea consistente.
 
-- Públicas: `GET /api/v1/public/store` y `GET /api/v1/public/products/:slug`.
-- Autenticación: `POST /api/v1/auth/login` (JWT de acceso de 15 minutos).
-- Administración autenticada: `/api/v1/admin/products`, `/categories`, `/content` y `/uploads`.
-
-La aplicación usa migraciones y `synchronize: false`; los cambios de esquema deben agregarse como migraciones TypeORM.
+La documentación API es `/docs`; la API usa el prefijo `/api/v1`. Las rutas públicas son `/public/store` y `/public/products/:slug`; las rutas administrativas están protegidas por JWT.

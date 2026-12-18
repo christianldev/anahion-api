@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, UploadedFile, UseInterceptors, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, BadRequestException } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, UploadedFile, UseInterceptors, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Public, CurrentUser, type AuthenticatedUser } from '@nestjs/authentication';
@@ -6,6 +6,7 @@ import { Throttle } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
+import { put } from '@vercel/blob';
 import { AuthService, StoreService } from './store.service.js';
 import { CategoryDto, ContentDto, LoginDto, ProductDto } from './store.dto.js';
 
@@ -41,6 +42,11 @@ export class AdminController {
     const extension = ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' } as Record<string, string>)[file.mimetype];
     if (!extension) throw new BadRequestException('Formato de imagen no permitido.');
     const filename = `${randomUUID()}${extension}`;
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const blob = await put(`products/${filename}`, file.buffer, { access: 'public', addRandomSuffix: true, contentType: file.mimetype });
+      return { url: blob.url };
+    }
+    if (process.env.VERCEL) throw new ServiceUnavailableException('Configura un almacenamiento Vercel Blob para subir imágenes.');
     await writeFile(path.resolve(process.cwd(), 'uploads', filename), file.buffer, { flag: 'wx' });
     return { url: `/uploads/${filename}` };
   }
