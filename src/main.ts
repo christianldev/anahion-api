@@ -2,7 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import helmet from 'helmet';
+import * as helmet from 'helmet';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module.js';
@@ -15,7 +15,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   const origins = (config.get<string>('CORS_ORIGINS') ?? 'http://localhost:3000,http://localhost:5173').split(',').map((origin) => origin.trim());
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(helmet.default({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.enableCors({ origin: origins, credentials: false, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'] });
   app.setGlobalPrefix('api/v1');
   if (!process.env.VERCEL && !useBlob) app.useStaticAssets(resolve(process.cwd(), 'uploads'), { prefix: '/uploads/' });
