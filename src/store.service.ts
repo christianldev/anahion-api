@@ -74,16 +74,34 @@ export class AdminSeeder implements OnApplicationBootstrap {
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(); const password = process.env.ADMIN_PASSWORD;
     if ((!email && password) || (email && !password)) throw new Error('Configura ADMIN_EMAIL y ADMIN_PASSWORD juntos en anahion-api/.env.');
     if (email && password && password.length < 12) throw new Error('ADMIN_PASSWORD debe tener al menos 12 caracteres.');
-    if (email && password && !(await this.admins.exists({ where: { email } }))) await this.admins.save(this.admins.create({ email, passwordHash: await this.passwords.hash(password), isActive: true }));
+    if (email && password && !(await this.admins.exists({ where: { email } }))) {
+      await this.admins.createQueryBuilder().insert().values({
+        email,
+        passwordHash: await this.passwords.hash(password),
+        isActive: true,
+      }).orIgnore().execute();
+    }
     const defaults = [
       ['carteras', 'Carteras tejidas', 'Carteras hechas a mano, con texturas y colores que convierten cada pieza en algo especial.'],
       ['cartucheras', 'Cartucheras', 'Piezas personalizadas para organizar tus esenciales o hacer un regalo con un diseño propio.'],
       ['cosmetiquera', 'Cosmetiqueras', 'Un espacio práctico para tus productos favoritos, con diseños personalizados.'],
       ['totebags', 'Tote bags personalizadas', 'Bolsos de lona con frases, ilustraciones y diseños para regalar o llevar todos los días.'],
     ] as const;
-    for (const [slug, name, description] of defaults) if (!(await this.categories.exists({ where: { slug } }))) await this.categories.save(this.categories.create({ slug, name, description, sortOrder: defaults.findIndex((item) => item[0] === slug), isActive: true }));
+    for (const [slug, name, description] of defaults) {
+      if (await this.categories.exists({ where: { slug } })) continue;
+      await this.categories.createQueryBuilder().insert().values({
+        slug,
+        name,
+        description,
+        sortOrder: defaults.findIndex((item) => item[0] === slug),
+        isActive: true,
+      }).orIgnore().execute();
+    }
     const texts = { announcementText: 'Colección exclusiva hecha a mano · Envíos a todo Ecuador · Pedidos por WhatsApp', heroTitle: 'Bolsos Tejidos a Mano', heroSubtitle: 'desde el taller con amor, textura y devoción artesanal', aboutTitle: 'Materiales nobles y cuidadosa confección manual', aboutText: 'En un mundo dominado por la aceleración y la producción en masa, ANAHION propone una pausa consciente. Cada bolso se confecciona a mano en Guayaquil con cordones de algodón peinado seleccionados.', contactTitle: '¿Deseas encargar un bolso para un regalo o evento especial?', contactDescription: 'Escríbenos para coordinar colores, fecha de entrega y el bordado de tus iniciales.' };
-    for (const [key, value] of Object.entries(texts)) if (!(await this.content.exists({ where: { key } }))) await this.content.save(this.content.create({ key, value }));
+    for (const [key, value] of Object.entries(texts)) {
+      if (await this.content.exists({ where: { key } })) continue;
+      await this.content.createQueryBuilder().insert().values({ key, value }).orIgnore().execute();
+    }
     if (await this.products.count()) return;
     const webPublic = path.resolve(process.cwd(), '../anahion-web/public');
     if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) await mkdir(path.resolve(process.cwd(), 'uploads'), { recursive: true });
@@ -96,7 +114,7 @@ export class AdminSeeder implements OnApplicationBootstrap {
         const title = file.replace(/\.[^.]+$/, '').replace(new RegExp(`^${slug}[_ -]*`, 'i'), '').replace(/[_-]+/g, ' ').trim();
         const productSlug = `${slug}-${file.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
         if (await this.products.exists({ where: { slug: productSlug } })) continue;
-        await this.products.save(this.products.create({ name: `${productLabel} ${title}`.trim(), slug: productSlug, description: '', images: [`/${slug}/${encodeURIComponent(file)}`], categoryId: category.id, isActive: true, sortOrder: index, price: null, stock: null, customization: {} }));
+        await this.products.createQueryBuilder().insert().values({ name: `${productLabel} ${title}`.trim(), slug: productSlug, description: '', images: [`/${slug}/${encodeURIComponent(file)}`], categoryId: category.id, isActive: true, sortOrder: index, price: null, stock: null, customization: {} }).orIgnore().execute();
       }
     }
   }

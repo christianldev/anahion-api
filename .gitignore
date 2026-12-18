@@ -4,3 +4,6 @@ data/
 uploads/
 .env
 *.tsbuildinfo
+
+.vercel
+.env.local
