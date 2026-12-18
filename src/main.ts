@@ -18,6 +18,7 @@ async function bootstrap() {
   if (!process.env.VERCEL && !useBlob) await mkdir(resolve(process.cwd(), 'uploads'), { recursive: true });
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     instrument: ObserveInstrument,
+    abortOnError: false,
   });
   app.set('trust proxy', 1);
   const config = app.get(ConfigService);
@@ -29,6 +30,14 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
   const swagger = new DocumentBuilder().setTitle('ANAHION API').setDescription('API privada del panel y catálogo público de ANAHION').setVersion('1.0').addBearerAuth().build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swagger));
-  await app.listen(config.get<number>('PORT', 4000), '0.0.0.0');
+  const port = Number(process.env.PORT ?? config.get<string>('PORT') ?? (process.env.VERCEL ? 3000 : 4000));
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('PORT debe ser un puerto válido.');
+  await app.listen(port);
 }
-await bootstrap();
+
+try {
+  await bootstrap();
+} catch (error) {
+  console.error('[anahion-api] Error durante el arranque de NestJS:', error);
+  throw error;
+}
